@@ -6,35 +6,37 @@ const AnimatedBackground = () => {
   const blobRefs = useRef<(HTMLDivElement | null)[]>([])
 
   useEffect(() => {
-    let requestId: number
+    let ticking = false;
 
     const handleScroll = () => {
-      const scroll = window.pageYOffset
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const scroll = window.pageYOffset;
 
-      blobRefs.current.forEach((blob, index) => {
-        if (!blob) return
+          blobRefs.current.forEach((blob, index) => {
+            if (!blob) return;
 
-        const xOffset =
-          Math.sin(scroll / 120 + index * 0.6) * 100
+            const xOffset = Math.sin(scroll / 120 + index * 0.6) * 100;
+            const yOffset = Math.cos(scroll / 120 + index * 0.6) * 35;
 
-        const yOffset =
-          Math.cos(scroll / 120 + index * 0.6) * 35
+            // use translate3d to trigger hardware GPU acceleration for smooth motion
+            blob.style.transform = `translate3d(${xOffset}px, ${yOffset}px, 0)`;
+            blob.style.transition = 'transform 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+          });
 
-        blob.style.transform = `translate(${xOffset}px, ${yOffset}px)`
-        blob.style.transition = 'transform 1.2s ease-out'
-      })
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
 
-      requestId = requestAnimationFrame(handleScroll)
-    }
-
-    window.addEventListener('scroll', handleScroll)
-    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
 
     return () => {
-      window.removeEventListener('scroll', handleScroll)
-      cancelAnimationFrame(requestId)
-    }
-  }, [])
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
 
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
